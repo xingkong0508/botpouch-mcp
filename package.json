@@ -1,0 +1,54 @@
+{
+  "name": "botpouch-mcp",
+  "mcpName": "com.botpouch/botpouch",
+  "version": "0.5.2",
+  "type": "module",
+  "description": "BotPouch MCP client: 27+ free, no-API-key tools across dev, finance, academic, ops and lifestyle, with 90%+ token compression. Zero-dependency stdio MCP server for Cursor and Claude.",
+  "main": "server.js",
+  "bin": {
+    "botpouch-mcp": "server.js"
+  },
+  "files": [
+    "server.js",
+    "cleaner.js",
+    "recipes.json",
+    "keys.example.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "hub": "node cloud/hub.js",
+    "test:v03": "node cloud/test-v03.js",
+    "ingest": "node tools/ingest.js",
+    "test:v04": "node tools/test-v04.js",
+    "test:v05": "node cloud/test-v05.js",
+    "test:v051": "node test-v051.js",
+    "pack:client": "node -e \"require('fs').mkdirSync('cloud/downloads',{recursive:true})\" && npm pack --pack-destination cloud/downloads"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-tools",
+    "token-compression",
+    "ai-agent",
+    "cursor",
+    "claude",
+    "llm",
+    "tool-hub",
+    "free-api"
+  ],
+  "homepage": "https://botpouch.com/",
+  "license": "MIT",
+  "author": "BotPouch",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "devDependencies": {
+    "ssh2": "^1.17.0"
+  }
+}
