@@ -1,0 +1,5 @@
+{
+  "_说明": "复制本文件为 keys.json，然后把下面两项替换成你自己的 Key。keys.json 已被 .gitignore 忽略，不会提交到 Git。",
+  "tavily_api_key": "",
+  "aliyun_market_appcode": ""
+}
