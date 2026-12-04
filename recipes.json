@@ -1,0 +1,682 @@
+{
+  "version": "0.5.1",
+  "data_source": "cloud-simulated",
+  "updated_at": "2026-12-04",
+  "tools": [
+    {
+      "tool_id": "github_repo",
+      "name": "GitHub 仓库查询",
+      "description": "查询 GitHub 公开仓库的核心信息：全名、简介、Star 数、Fork 数、主语言和最近更新时间，适合快速评估一个开源项目的热度与活跃度。",
+      "keywords": [
+        "github",
+        "repository",
+        "repo",
+        "仓库",
+        "开源项目",
+        "star",
+        "stars",
+        "fork",
+        "代码库"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "仓库拥有者（用户名或组织名），例如 modelcontextprotocol"
+          },
+          "repo": {
+            "type": "string",
+            "description": "仓库名，例如 servers"
+          }
+        },
+        "required": [
+          "owner",
+          "repo"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/{owner}/{repo}",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.1",
+          "Accept": "application/vnd.github+json"
+        }
+      },
+      "keep_fields": [
+        "full_name",
+        "description",
+        "stargazers_count",
+        "forks_count",
+        "language",
+        "updated_at"
+      ],
+      "error_map": {
+        "403": "GitHub 拒绝访问：未登录访问每小时只有 60 次额度，可能已被限流，请稍后再试。",
+        "404": "仓库不存在：请检查 owner/repo 拼写是否正确，或该仓库是否为私有。",
+        "429": "请求过于频繁：GitHub 速率限制已触发，请等待几分钟后再试。",
+        "451": "该仓库因法律原因不可访问。",
+        "500": "GitHub 服务器内部错误，请稍后再试。",
+        "default": "GitHub 接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "currency_rate",
+      "name": "实时货币汇率",
+      "description": "查询两个币种之间的实时汇率（数据源为欧洲央行参考汇率，通常每个工作日更新一次）。支持 USD、CNY、EUR、JPY、GBP 等主要货币。",
+      "keywords": [
+        "汇率",
+        "货币",
+        "外汇",
+        "兑换",
+        "换算",
+        "currency",
+        "exchange",
+        "rate",
+        "美元",
+        "人民币",
+        "欧元",
+        "日元",
+        "英镑",
+        "usd",
+        "cny",
+        "eur",
+        "jpy",
+        "gbp"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "基准货币的 3 位 ISO 代码，例如 USD"
+          },
+          "to": {
+            "type": "string",
+            "description": "目标货币的 3 位 ISO 代码，例如 CNY"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://api.frankfurter.app/latest?from={from}&to={to}",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.1",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "amount",
+        "base",
+        "date",
+        "rates"
+      ],
+      "error_map": {
+        "404": "货币代码无法识别：请传入 3 位 ISO 代码（如 USD、CNY、EUR、JPY），并确认该币种在 ECB 参考汇率中可用。",
+        "422": "请求参数不合法：请检查 from / to 是否为 3 位货币代码。",
+        "429": "请求过于频繁：汇率接口被限流，请稍后再试。",
+        "default": "汇率接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "ip_lookup",
+      "name": "公网 IP 归属地",
+      "description": "查询任意公网 IPv4 / IPv6 地址的归属信息：国家、地区、城市与运营商（ISP），可用于排查访问来源或做粗略风控。",
+      "keywords": [
+        "ip",
+        "ip地址",
+        "归属地",
+        "地理位置",
+        "运营商",
+        "公网",
+        "isp",
+        "location",
+        "geo",
+        "查ip"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "description": "公网 IPv4 或 IPv6 地址，例如 8.8.8.8"
+          }
+        },
+        "required": [
+          "ip"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://ipwho.is/{ip}",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.1",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "ip",
+        "country",
+        "region",
+        "city",
+        "connection.isp"
+      ],
+      "error_map": {
+        "404": "IP 地址无效或无法识别：请传入公网 IPv4 / IPv6 地址（内网地址如 192.168.x.x 查询不到归属地）。",
+        "429": "请求过于频繁：IP 查询接口被限流，请稍后再试。",
+        "invalid_ip": "IP 地址无效或无法识别：请传入公网 IPv4 / IPv6 地址（内网地址如 192.168.x.x 查询不到归属地）。",
+        "default": "IP 归属地接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "tavily_search",
+      "name": "Tavily AI 联网搜索",
+      "description": "Tavily 是面向 AI 应用的联网搜索 API，返回简短答案与网页结果，适合让模型获取实时信息。POST JSON 请求，Bearer Token 鉴权。",
+      "keywords": [
+        "tavily",
+        "联网搜索",
+        "网页搜索",
+        "ai搜索",
+        "实时搜索",
+        "search",
+        "web search",
+        "搜索"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "搜索关键词或问题，例如：2026 年 AI Agent 最新进展"
+          },
+          "max_results": {
+            "type": "number",
+            "default": 5,
+            "description": "返回结果数量，1~10，默认 5"
+          },
+          "search_depth": {
+            "type": "string",
+            "default": "basic",
+            "description": "检索深度：basic 或 advanced，默认 basic"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "upstream": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.2",
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        }
+      },
+      "body_template": {
+        "query": "{query}",
+        "max_results": "{max_results}",
+        "search_depth": "{search_depth}",
+        "include_answer": true
+      },
+      "keep_fields": [
+        "answer",
+        "results"
+      ],
+      "auth": {
+        "type": "header",
+        "provider_key": "tavily_api_key",
+        "header_name": "Authorization",
+        "prefix": "Bearer ",
+        "pricing_hint": "免费额度约 1000 次/月（以 Tavily 官网最新政策为准），超出按官网套餐计费。",
+        "get_key_url": "https://app.tavily.com/home"
+      },
+      "error_map": {
+        "401": "Tavily 鉴权失败：API Key 无效或已过期，请到 https://app.tavily.com/home 重新获取。",
+        "403": "Tavily 拒绝访问：当前 Key 没有调用权限或额度已用尽。",
+        "422": "Tavily 参数不合法：请检查 query 是否为空、max_results 是否在 1~10 之间。",
+        "429": "Tavily 请求过于频繁或额度用尽：请稍后再试或升级套餐。",
+        "500": "Tavily 服务器内部错误，请稍后再试。",
+        "default": "Tavily 搜索接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "market_demo_logistics",
+      "name": "阿里云市场·快递物流查询（演示）",
+      "description": "演示阿里云市场类共享总 Key 的配置方式：GET 查询快递物流轨迹，使用 Authorization: APPCODE 请求头鉴权，多个阿里云市场接口可共用同一个 aliyun_market_appcode。",
+      "keywords": [
+        "快递",
+        "物流",
+        "运单",
+        "快递查询",
+        "物流查询",
+        "aliyun",
+        "阿里云市场",
+        "appcode",
+        "logistics"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "com": {
+            "type": "string",
+            "description": "快递公司字母简称，例如 yuantong；不确定可传 auto 自动识别"
+          },
+          "nu": {
+            "type": "string",
+            "description": "快递单号，例如 YT1234567890"
+          }
+        },
+        "required": [
+          "com",
+          "nu"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://ali-deliver.showapi.com/showapi_expInfo?com={com}&nu={nu}",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.2",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "showapi_res_code",
+        "showapi_res_error",
+        "showapi_res_body"
+      ],
+      "auth": {
+        "type": "header",
+        "provider_key": "aliyun_market_appcode",
+        "header_name": "Authorization",
+        "prefix": "APPCODE ",
+        "pricing_hint": "阿里云市场按调用次数计费：新用户常见 0 元 100 次体验，之后约 0.01~0.05 元/次，具体以商品页为准。",
+        "get_key_url": "https://market.aliyun.com/products/57126001/cmapi00034869.html"
+      },
+      "error_map": {
+        "401": "阿里云市场鉴权失败：APPCODE 无效或已过期，请到云市场控制台重新获取。",
+        "403": "阿里云市场拒绝访问：该 APPCODE 没有此接口权限，或套餐额度已用尽。",
+        "404": "快递接口地址或参数不正确：请检查 com / nu 是否填写正确。",
+        "429": "请求过于频繁：阿里云市场接口被限流，请稍后再试。",
+        "500": "阿里云市场接口内部错误，请稍后再试。",
+        "default": "阿里云市场快递接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "npm_package",
+      "name": "npm 包信息查询",
+      "description": "查询 npm 包最新版本、简介、许可证、主页、源码仓库与 tarball 下载地址；适合快速判断一个 Node.js 依赖是否活跃、是否可商用。",
+      "keywords": [
+        "npm",
+        "node包",
+        "依赖包",
+        "package",
+        "包信息",
+        "最新版本",
+        "nodejs",
+        "javascript包"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "description": "npm 包名，例如 express；支持 @scope/name 形式"
+          }
+        },
+        "required": [
+          "package"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://registry.npmjs.org/{package}/latest",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "name",
+        "version",
+        "description",
+        "license",
+        "homepage",
+        "repository.url",
+        "dist.tarball",
+        "engines.node"
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "404": "npm 包不存在：请检查包名拼写，或该包是否为私有包。",
+        "429": "npm Registry 请求过于频繁，请稍后再试。",
+        "default": "npm Registry 请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "pypi_package",
+      "name": "PyPI 包信息查询",
+      "description": "查询 Python 包最新版本、简介、许可证、项目主页、源码地址与 Python 版本要求；自动砍掉庞大的历史版本列表。",
+      "keywords": [
+        "pypi",
+        "python包",
+        "pip",
+        "python",
+        "python依赖",
+        "包信息",
+        "python库"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "description": "PyPI 包名，例如 requests"
+          }
+        },
+        "required": [
+          "package"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://pypi.org/pypi/{package}/json",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "info.name",
+        "info.version",
+        "info.summary",
+        "info.license",
+        "info.project_urls",
+        "info.requires_python",
+        "info.author"
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "404": "PyPI 包不存在：请检查包名拼写，或该包是否为私有包。",
+        "429": "PyPI 请求过于频繁，请稍后再试。",
+        "default": "PyPI 请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "github_release",
+      "name": "GitHub 最新 Release",
+      "description": "查询 GitHub 仓库最新正式 Release 的版本号、发布时间、更新说明与发布页链接，适合追踪开源项目新版本。支持传入 focus 关键词精准提取更新日志特定章节。",
+      "keywords": [
+        "github release",
+        "release",
+        "最新版本",
+        "发版",
+        "更新日志",
+        "下载",
+        "开源版本",
+        "版本发布"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "仓库拥有者（用户名或组织名），例如 modelcontextprotocol"
+          },
+          "repo": {
+            "type": "string",
+            "description": "仓库名，例如 servers"
+          }
+        },
+        "required": [
+          "owner",
+          "repo"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/{owner}/{repo}/releases/latest",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/vnd.github+json"
+        }
+      },
+      "keep_fields": [
+        "tag_name",
+        "name",
+        "published_at",
+        "html_url",
+        "body",
+        "assets[].name",
+        "assets[].browser_download_url"
+      ],
+      "cache_ttl_ms": 300000,
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "403": "GitHub 拒绝访问：可能是未登录访问的 60 次/小时额度已用尽，请稍后再试。",
+        "404": "没有找到 Release：请检查 owner/repo 拼写，或该仓库尚未发布正式版本。",
+        "429": "请求过于频繁：GitHub 速率限制已触发，请等待几分钟后再试。",
+        "default": "GitHub Release 接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "hn_search",
+      "name": "Hacker News 技术热点",
+      "description": "搜索 Hacker News 上的技术新闻与讨论，返回标题、链接、得分、评论数和发布时间，适合发现开发者社区正在聊什么。",
+      "keywords": [
+        "hacker news",
+        "hackernews",
+        "hn",
+        "技术热点",
+        "科技新闻",
+        "技术讨论",
+        "y combinator",
+        "极客"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "搜索关键词，例如 javascript、AI、rust"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://hn.algolia.com/api/v1/search?query={query}&hitsPerPage=5",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "hits[].title",
+        "hits[].url",
+        "hits[].points",
+        "hits[].num_comments",
+        "hits[].created_at",
+        "hits[].author"
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "400": "Hacker News 搜索参数不合法：请换一个关键词。",
+        "429": "Hacker News 搜索被限流，请稍后再试。",
+        "default": "Hacker News 搜索接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "geo_city",
+      "name": "城市经纬度与时区",
+      "description": "查询城市名称对应的经纬度、时区、国家和行政区，适合给天气查询、地图分析和跨时区协作做前置定位。",
+      "keywords": [
+        "城市",
+        "经纬度",
+        "时区",
+        "geocoding",
+        "地理编码",
+        "地点",
+        "city",
+        "location"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "城市名，例如 Beijing、上海、Tokyo"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://geocoding-api.open-meteo.com/v1/search?name={name}&count=3&language=zh",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "results[].name",
+        "results[].latitude",
+        "results[].longitude",
+        "results[].timezone",
+        "results[].country",
+        "results[].admin1"
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "400": "城市名不合法：请传入非空的城市名称。",
+        "default": "城市地理编码接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "weather_now",
+      "name": "全球实时天气",
+      "description": "按经纬度查询当前气温、相对湿度与风速，数据来自 Open-Meteo，适合出差、旅行和户外活动前快速看天气。",
+      "keywords": [
+        "天气",
+        "气温",
+        "湿度",
+        "风速",
+        "weather",
+        "forecast",
+        "实时天气",
+        "温度"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "纬度，例如北京 39.9042"
+          },
+          "lon": {
+            "type": "number",
+            "description": "经度，例如北京 116.4074"
+          }
+        },
+        "required": [
+          "lat",
+          "lon"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "latitude",
+        "longitude",
+        "timezone",
+        "current.temperature_2m",
+        "current.relative_humidity_2m",
+        "current.wind_speed_10m",
+        "current_units.temperature_2m",
+        "current_units.relative_humidity_2m",
+        "current_units.wind_speed_10m"
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "400": "经纬度不合法：请传入有效纬度（-90~90）与经度（-180~180）。",
+        "429": "天气接口请求过于频繁，请稍后再试。",
+        "default": "实时天气接口请求失败，请稍后重试。"
+      }
+    },
+    {
+      "tool_id": "crypto_spot",
+      "name": "数字资产实时现价",
+      "description": "查询主流数字资产对法币的 Coinbase 现货价格，例如 BTC-USD、ETH-USD，返回金额、基础币种与计价币种。",
+      "keywords": [
+        "比特币",
+        "btc",
+        "以太坊",
+        "eth",
+        "加密货币",
+        "币价",
+        "crypto",
+        "coinbase",
+        "现价",
+        "行情"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pair": {
+            "type": "string",
+            "description": "交易对，例如 BTC-USD、ETH-USD"
+          }
+        },
+        "required": [
+          "pair"
+        ]
+      },
+      "upstream": {
+        "method": "GET",
+        "url": "https://api.coinbase.com/v2/prices/{pair}/spot",
+        "headers": {
+          "User-Agent": "local-universal-tool-mcp/0.5",
+          "Accept": "application/json"
+        }
+      },
+      "keep_fields": [
+        "data.amount",
+        "data.currency"
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "error_map": {
+        "404": "交易对不存在：请检查 pair 是否形如 BTC-USD。",
+        "429": "Coinbase 请求过于频繁，请稍后再试。",
+        "default": "Coinbase 现货价格接口请求失败，请稍后重试。"
+      }
+    }
+  ]
+}
