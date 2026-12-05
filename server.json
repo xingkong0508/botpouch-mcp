@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.xingkong0508/botpouch-mcp",
+  "title": "BotPouch MCP",
+  "description": "One lightweight MCP server for 30+ curated public APIs with local-first BYOK and 99% token savings.",
+  "version": "0.5.4",
+  "websiteUrl": "https://botpouch.com/",
+  "repository": {
+    "url": "https://github.com/xingkong0508/botpouch-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "botpouch-mcp",
+      "version": "0.5.4",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "HUB_URL",
+          "description": "BotPouch hub base URL. Defaults to https://botpouch.com so the 30+ live tools work out of the box.",
+          "format": "string",
+          "isRequired": false,
+          "default": "https://botpouch.com"
+        }
+      ]
+    }
+  ]
+}

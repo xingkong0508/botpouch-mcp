@@ -1,5 +1,7 @@
 # BotPouch MCP
 
+[![botpouch-mcp MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/xingkong0508/botpouch-mcp/badges/score.svg)](https://glama.ai/mcp/servers/xingkong0508/botpouch-mcp)
+
 **27+ free, no-API-key tools for AI agents — with 90%+ token compression.**
 
 BotPouch is a lightweight [Model Context Protocol](https://modelcontextprotocol.io/) server that gives Cursor, Claude Desktop and any MCP-compatible client instant access to real public APIs across developers, finance, academic search, network ops and everyday life. Responses are trimmed field-by-field before they reach the model, so a 440 KB payload can arrive as 333 bytes.
@@ -99,7 +101,7 @@ Real measurements from the hub:
 - Website and live tool catalog: <https://botpouch.com/>
 - Machine-readable site guide: <https://botpouch.com/llms.txt>
 - Tool list JSON: <https://botpouch.com/v1/recipes>
-- MCP Registry name: `com.botpouch/botpouch`
+- MCP Registry name: `io.github.xingkong0508/botpouch-mcp`
 
 ## License
 

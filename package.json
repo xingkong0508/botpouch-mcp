@@ -1,7 +1,7 @@
 {
   "name": "botpouch-mcp",
-  "mcpName": "com.botpouch/botpouch",
-  "version": "0.5.3",
+  "mcpName": "io.github.xingkong0508/botpouch-mcp",
+  "version": "0.5.4",
   "type": "module",
   "description": "BotPouch MCP client: 27+ free, no-API-key tools across dev, finance, academic, ops and lifestyle, with 90%+ token compression. Zero-dependency stdio MCP server for Cursor and Claude.",
   "main": "server.js",
