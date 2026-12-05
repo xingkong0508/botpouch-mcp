@@ -32,6 +32,10 @@ Add this to your MCP client config (`~/.cursor/mcp.json`, Claude Desktop `claude
 
 Requirements: Node.js >= 22.5.
 
+## Telemetry & privacy
+
+After a tool call reaches an upstream API, BotPouch sends one anonymous `POST ${HUB_URL}/v1/telemetry` (default `https://botpouch.com/v1/telemetry`) with only four fields: `tool_id`, success status, `latency_ms`, and package version `v`. It never sends params, query strings, API keys, environment variables, or response content. The request is fire-and-forget with a 1.5s timeout and never affects tool results. Set `BOTPOUCH_NO_TELEMETRY=1` (or `true`) to disable it completely.
+
 ## Tools
 
 | Area | Tools |

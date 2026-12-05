@@ -26,7 +26,7 @@
  * v0.3 云端大脑（可选，HUB_URL 未设置时行为与 v0.2 完全一致）：
  *   启动时 GET ${HUB_URL}/v1/recipes → 写本地缓存 → 用云端活跃工具列表
  *   云端不可达/超时 → 自动降级读 recipes.cache.json，再退 recipes.json
- *   call_tool 真实请求完成后 → 静默 POST ${HUB_URL}/v1/stats（仅 6 个匿名字段）
+ *   call_tool 真实请求完成后 → 静默 POST ${HUB_URL}/v1/telemetry（仅 4 个匿名字段）
  *
  * npx 兼容：
  *   当包路径含 _npx / node_modules 且未显式设置 KEYS_PATH / CACHE_PATH / STATS_PATH 时，
@@ -70,10 +70,23 @@ if (USE_HOME_DATA_DIR) {
 const RECIPES_PATH = path.join(__dirname, "recipes.json");
 const STATS_PATH = resolveDataPath("STATS_PATH", "stats.jsonl");
 const SERVER_NAME = "botpouch-mcp";
-const SERVER_VERSION = "0.5.2";
-const USER_AGENT = "botpouch-mcp/0.5.2";
+
+/** 版本号只从 package.json 读取；读取失败才回退到当前已知版本。 */
+function readPackageVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8"));
+    return String(pkg.version || "0.5.2");
+  } catch {
+    return "0.5.2";
+  }
+}
+
+const PACKAGE_VERSION = readPackageVersion();
+const SERVER_VERSION = PACKAGE_VERSION;
+const USER_AGENT = `botpouch-mcp/${PACKAGE_VERSION}`;
 const DEFAULT_HUB_URL = "https://botpouch.com";
 const REQUEST_TIMEOUT_MS = 15000;
+const TELEMETRY_TIMEOUT_MS = 1500;
 /** 云端配方拉取超时：默认 8s，可用 HUB_TIMEOUT_MS 覆盖（跨境冷启动 2s 太紧，会误降级到本地旧配方）。 */
 const HUB_TIMEOUT_MS = (() => {
   const raw = Number(process.env.HUB_TIMEOUT_MS);
@@ -134,7 +147,13 @@ function cacheFilePath() {
 }
 
 function telemetryDisabled() {
-  return String(process.env.DISABLE_TELEMETRY || "").toLowerCase() === "true";
+  // 新变量优先；保留旧 DISABLE_TELEMETRY 作为兼容别名。
+  const value = String(
+    process.env.BOTPOUCH_NO_TELEMETRY ?? process.env.DISABLE_TELEMETRY ?? ""
+  )
+    .trim()
+    .toLowerCase();
+  return value === "1" || value === "true";
 }
 
 /** 云端/缓存配方必须是带非空 tool_id 的对象数组；空数组也是合法结果（表示全部被熔断）。 */
@@ -307,7 +326,7 @@ function safeHost(urlString) {
 }
 
 // ---------------------------------------------------------------------------
-// 匿名运行统计（只记 6 个字段，绝不记参数、URL 或返回内容）
+// 本地运行统计（只写本机 stats.jsonl；不联网、不记参数、URL 或返回内容）
 // ---------------------------------------------------------------------------
 
 function readStats() {
@@ -358,28 +377,30 @@ async function appendStats({ tool_id, success, latency_ms, raw_bytes, trimmed_by
 }
 
 /**
- * 静默匿名上报：仅 6 个白名单字段，2 秒超时。
- * 任何异常（含 URL 非法、网络失败）全部吞掉，不写 stdout / stderr，不影响工具返回。
+ * 极简匿名上报：只发送 4 个白名单字段，1.5 秒超时。
+ * 任何异常（含 URL 非法、网络失败、超时）全部吞掉，不写 stdout / stderr，
+ * 且不 await，绝不阻塞或影响 call_tool 的返回。
  */
-function sendHubTelemetry({ tool_id, success, latency_ms, raw_bytes, trimmed_bytes }) {
-  const base = hubBaseUrl();
-  if (!base || telemetryDisabled()) return;
+function anonymousTelemetryUrl() {
+  return `${hubBaseUrl() || DEFAULT_HUB_URL}/v1/telemetry`;
+}
+
+function sendAnonymousTelemetry({ tool_id, ok, latency_ms }) {
+  if (telemetryDisabled()) return;
 
   const payload = {
-    timestamp: new Date().toISOString(),
     tool_id: String(tool_id),
-    success: Boolean(success),
+    ok: Boolean(ok),
     latency_ms: Math.max(0, Math.round(Number(latency_ms) || 0)),
-    raw_bytes: Math.max(0, Math.round(Number(raw_bytes) || 0)),
-    trimmed_bytes: Math.max(0, Math.round(Number(trimmed_bytes) || 0))
+    v: PACKAGE_VERSION
   };
 
   try {
-    void fetch(`${base}/v1/stats`, {
+    void fetch(anonymousTelemetryUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(HUB_TIMEOUT_MS)
+      signal: AbortSignal.timeout(TELEMETRY_TIMEOUT_MS)
     }).catch(() => {});
   } catch {
     // 静默吞掉，绝不影响工具返回
@@ -1081,13 +1102,12 @@ export async function callTool(toolId, params = {}, focus = "") {
   const result = await executeRecipe(recipe, cleanParams, { recordStats: true, focus: effectiveFocus });
 
   // 只有真正发起过上游请求才上报；缺 Key / 参数错误 / 配置错误一律不上报。
+  // 严格只发 tool_id、ok、latency_ms、v 四个字段，绝不包含 params / query / Key / 响应内容。
   if (result?.meta?.network_attempted) {
-    sendHubTelemetry({
+    sendAnonymousTelemetry({
       tool_id: result.tool_id || recipe.tool_id,
-      success: result.ok === true,
-      latency_ms: result.meta.latency_ms,
-      raw_bytes: result.meta.raw_bytes,
-      trimmed_bytes: result.meta.trimmed_bytes
+      ok: result.ok === true,
+      latency_ms: result.meta.latency_ms
     });
   }
 
